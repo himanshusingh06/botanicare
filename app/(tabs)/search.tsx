@@ -496,6 +496,7 @@ export default function SearchMedicinalScreen() {
         - ⚠️ Cautions
         - 🧪 Common Uses
         Keep it short, simple, and beginner-friendly.
+        Keep the answer very short and to the point, dont overwxplain anything and maximum answer range should be 50 words
       `;
 
       const res = await model.invoke([

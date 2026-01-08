@@ -61,6 +61,7 @@ export default function CultivationGuideScreen() {
         5. Weekly/Monthly Tasks
         6. Pro Tips
         Keep it structured, simple, and farmer-friendly and keep every thing very short and simple.
+        Keep the answer very short and to the point, dont overexplain anything and maximum answer range should be 80 words
       `;
 
       const res = await model.invoke([

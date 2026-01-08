@@ -1,9 +1,18 @@
+interface PerformanceMetrics {
+  responseTime?: number;
+  imageSizeKB?: number;
+  outputLength?: number;
+  error?: string | null;
+  modelName: string;
+  platform: string;
+}
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, Alert, ActivityIndicator, Animated, Pressable } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { HumanMessage } from "@langchain/core/messages";
+
 
 // ⚡ Initialize LangChain Gemini
 const model = new ChatGoogleGenerativeAI({
@@ -56,6 +65,7 @@ export default function DiseaseDetectionScreen() {
       resultAnim.setValue(0);
     }
   };
+  const [metrics, setMetrics] = useState<PerformanceMetrics | null>(null);
 
   // 🔍 Analyze plant disease
   const analyzeDisease = async () => {
@@ -65,9 +75,11 @@ export default function DiseaseDetectionScreen() {
     }
 
     setLoading(true);
+    setMetrics(null);
+    const startTime = Date.now();
     try {
       const base64 = await FileSystem.readAsStringAsync(image, { encoding: "base64" });
-
+      const imageSizeKB = Math.round((base64.length * (3 / 4)) / 1024);
       const refinedPrompt = `
         You are an expert plant pathologist. 
         Identify any disease in this plant image. 
@@ -77,6 +89,7 @@ export default function DiseaseDetectionScreen() {
         - 🛡️ Prevention Methods
         - 💊 Cure / Treatment
         Provide step-by-step instructions for farmers, simple language, and any additional tips.
+        Keep the answer very short and to the point, dont overexplain anything and maximum answer range should be 50 words
       `;
 
       const res = await model.invoke([
@@ -87,6 +100,8 @@ export default function DiseaseDetectionScreen() {
           ],
         }),
       ]);
+      const endTime = Date.now();
+      const responseTime = endTime - startTime;
 
       let output = "No result found.";
       if (typeof res.content === "string") {
@@ -97,10 +112,26 @@ export default function DiseaseDetectionScreen() {
       }
 
       setResult(output);
+      setMetrics({
+        responseTime,
+        imageSizeKB,
+        outputLength: output.length,
+        modelName: "gemini-2.5-flash",
+        platform: "android",
+      });
       resultAnim.setValue(0); // reset before animation
-    } catch (error) {
+    } catch (error: any) {
+      const endTime = Date.now();
+      const responseTime = endTime - startTime;
+
       console.error(error);
       setResult("Error: Could not analyze the image.");
+      setMetrics({
+        responseTime,
+        error: error.message,
+        modelName: "gemini-2.5-flash",
+        platform: "android",
+      });
     } finally {
       setLoading(false);
     }
@@ -160,6 +191,21 @@ export default function DiseaseDetectionScreen() {
           </Animated.View>
         )}
       </View>
+      {metrics && (
+        <View style={styles.metricsBox}>
+          <Text style={styles.metricsTitle}>📊 Performance Matrix</Text>
+          <Text style={styles.metricsText}>⏱ Response Time: {metrics.responseTime} ms</Text>
+          {metrics.imageSizeKB && (
+            <Text style={styles.metricsText}>🖼 Image Size: {metrics.imageSizeKB} KB</Text>
+          )}
+          {metrics.outputLength && (
+            <Text style={styles.metricsText}>📄 Output Length: {metrics.outputLength} characters</Text>
+          )}
+          <Text style={styles.metricsText}>🤖 Model: {metrics.modelName}</Text>
+          <Text style={styles.metricsText}>📱 Platform: {metrics.platform}</Text>
+          {metrics.error && <Text style={[styles.metricsText, { color: "red" }]}>❌ Error: {metrics.error}</Text>}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -181,4 +227,14 @@ const styles = StyleSheet.create({
   resultBox: { backgroundColor: '#e8f5e9', padding: 18, borderRadius: 12, borderLeftWidth: 4, borderLeftColor: '#4caf50' },
   resultTitle: { fontSize: 18, fontWeight: '700', marginBottom: 6, color: '#2e7d32' },
   resultText: { fontSize: 15, color: '#2e7d32', lineHeight: 22 },
+  metricsBox: {
+    backgroundColor: "#fff8e1",
+    padding: 16,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: "#ffc107",
+    marginTop: 20,
+  },
+  metricsTitle: { fontSize: 18, fontWeight: "700", marginBottom: 6, color: "#ff9800" },
+  metricsText: { fontSize: 14, color: "#5d4037", lineHeight: 20, marginBottom: 4 },
 });

@@ -66,6 +66,8 @@ export default function ChatbotScreen() {
         You are a friendly, concise AI plant expert.
         Provide advice on plant care, disease detection, and gardening.
         Keep answers beginner-friendly and under 100 words unless detailed explanation is needed.
+        Keep the answer very short and to the point, dont overwxplain anything and maximum answer range should be 50 words enless asked to explain in detail.
+        if detail explaination is needed go max upto 100 words
       `;
 
       const res = await model.invoke([
